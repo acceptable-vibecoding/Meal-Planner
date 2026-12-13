@@ -4,7 +4,7 @@ import { add, applyOps, patch, remove } from '../firebase';
 import { useState } from 'preact/hooks';
 import { arrayRemove } from 'firebase/firestore';
 import type { Promo } from '../lib/types';
-import { addMany, promoFor } from '../lib/generate';
+import { addMany, promoFor, promoIngredient } from '../lib/generate';
 import { fmt } from '../lib/units';
 import { AddForm, CatalogList, groupBy } from './shared';
 
@@ -58,13 +58,30 @@ function Promos({ d }: { d: Data }) {
   const [name, setName] = useState('');
   const [info, setInfo] = useState('');
   const all = d.house.promos ?? [];
-  const [open, setOpen] = useState(!d.promos.length);
+  const [open, setOpen] = useState(false);
+  // only Migros products that map to an ingredient we cook with
+  const found = d.autoPromos.flatMap((p) => { const i = promoIngredient(p.name); return i && !i.staple ? [{ ...p, ing: i.name }] : []; }).sort((a, b) => a.ing.localeCompare(b.ing));
   return (
     <details class="card" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Migros-Aktionen dieser Woche ({d.promos.length})</summary>
-      <p class="muted">Aktionen aus Prospekt oder Migros-App eintragen. Rezepte mit Aktionszutaten werden bevorzugt; Einträge verfallen nach 7 Tagen.</p>
+      <summary>Migros-Aktionen ({found.length + d.manualPromos.length})</summary>
+      <p class="muted">Rezepte mit Zutaten in Aktion werden unter <b>Kochen</b> bevorzugt.</p>
+      {d.promosUpdated
+        ? <h3>Automatisch gefunden, Stand {new Date(d.promosUpdated).toLocaleDateString('de-CH', { day: 'numeric', month: 'long' })}</h3>
+        : <p class="muted">Die automatische Suche hat noch keine Aktionen geliefert.</p>}
+      {found.length > 0 && (
+        <ul class="list">
+          {found.map((p) => (
+            <li key={p.name}>
+              <span class="grow">{p.ing}<br /><small class="muted">{p.name}</small></span>
+              <span class="badge promo">{p.info}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3>Selbst eingetragen</h3>
+      <p class="muted">Für Aktionen, die oben fehlen. Einträge verfallen nach 7 Tagen.</p>
       <ul class="list">
-        {d.promos.map((p) => (
+        {d.manualPromos.map((p) => (
           <li key={p.name + p.until}>
             <span class="grow">{p.name} <span class="badge promo">{p.info}</span></span>
             <small class="muted">bis {p.until?.slice(5).split('-').reverse().join('.')}</small>

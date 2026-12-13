@@ -26,8 +26,14 @@ export function hits(rule: string, ingredient: string, raw = ''): boolean {
 export interface Missing { name: string; qty: number; unit: Unit; promo?: string }
 export interface Suggestion { recipe: Recipe; factor: number; coverage: number; missing: Missing[]; dislikes: string[]; score: number }
 
+// Snacks and ready-made products carry ingredient words ("Chips Paprika") but aren't the ingredient.
+const NOT_INGREDIENT = /\b(chips|snacks?|drinks?|riegel|glace|guetzli|biscuits?|bonbons?|pizza|fertiggericht|apero)\b/i;
+
+/** Catalog ingredient a shop promotion stands for, if any. */
+export const promoIngredient = (product: string) => (NOT_INGREDIENT.test(product) ? undefined : lookup(product));
+
 export function promoFor(name: string, promos: Promo[]): string | undefined {
-  return promos.find((p) => lookup(p.name)?.name === name)?.info;
+  return promos.find((p) => promoIngredient(p.name)?.name === name)?.info;
 }
 
 export function suggest(recipes: Recipe[], pantry: PantryItem[], eaters: Person[], promos: Promo[], servings = Math.max(eaters.length, 1)): Suggestion[] {
@@ -100,4 +106,22 @@ export function addMany(pantry: PantryItem[], items: { name: string; qty: number
     const { id, ...item } = p;
     return id.startsWith('+') ? [{ type: 'add', item }] : touched.has(id) ? [{ type: 'set', id, qty: p.qty }] : [];
   });
+}
+
+const promoCount = (s: Suggestion) => s.missing.filter((m) => m.promo).length;
+const disliked = (s: Suggestion) => (s.dislikes.length ? 1 : 0);
+
+/**
+ * Two lists for the Kochen tab, both already free of no-gos (see suggest):
+ * ready = most of the ingredients at home; deals = missing ingredients are on Migros Aktion.
+ * Anything someone dislikes goes last. A recipe appears in only one list.
+ */
+export function sections(list: Suggestion[], n = 8): { ready: Suggestion[]; deals: Suggestion[] } {
+  const ready = [...list].sort((a, b) => disliked(a) - disliked(b) || b.coverage - a.coverage || a.missing.length - b.missing.length).slice(0, n);
+  const taken = new Set(ready.map((s) => s.recipe.id));
+  const deals = list
+    .filter((s) => promoCount(s) > 0 && !taken.has(s.recipe.id))
+    .sort((a, b) => disliked(a) - disliked(b) || promoCount(b) - promoCount(a) || b.coverage - a.coverage)
+    .slice(0, n);
+  return { ready, deals };
 }

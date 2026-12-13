@@ -139,3 +139,4 @@ details > summary { cursor: pointer; min-height: 36px; font-weight: 650; }
 .dish .row:last-of-type { gap: .4rem .6rem; }
 .dish .row button:not(.link) { min-height: 40px; padding: .35rem .8rem; font-size: .92rem; }
 .dish .row button.link { margin-right: auto; }
+.card h3 { margin-top: .8rem; font-size: 1rem; }

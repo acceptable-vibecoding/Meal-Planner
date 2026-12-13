@@ -11,7 +11,9 @@ import { Shopping } from './views/Shopping';
 
 export interface Data {
   uid: string; hid: string; house: Household; aliases: Record<string, string>;
-  pantry: PantryItem[]; recipes: Recipe[]; people: Person[]; shopping: ShoppingItem[]; promos: Promo[];
+  pantry: PantryItem[]; recipes: Recipe[]; people: Person[]; shopping: ShoppingItem[];
+  /** manual (household) + automatic (Migros, refreshed daily by CI) */
+  promos: Promo[]; manualPromos: Promo[]; autoPromos: Promo[]; promosUpdated: string | null;
   col: (name: string) => string;
 }
 
@@ -130,9 +132,12 @@ function Main({ uid, hid, house }: { uid: string; hid: string; house: Household 
   const people = useCol<Person>(col('people'));
   const shopping = useCol<ShoppingItem>(col('shopping'));
   const today = new Date().toISOString().slice(0, 10);
-  const promos = (house.promos ?? []).filter((p) => !p.until || p.until >= today);
+  const manualPromos = (house.promos ?? []).filter((p) => !p.until || p.until >= today);
+  const [auto, setAuto] = useState<{ updated: string | null; items: Promo[] }>({ updated: null, items: [] });
+  useEffect(() => { fetch('promos.json').then((r) => r.json()).then(setAuto).catch(() => {}); }, []);
+  const promos = [...manualPromos, ...auto.items];
   const recipes = useMemo(() => [...own, ...BUILTIN], [own]);
-  const d: Data = { uid, hid, house, aliases: house.aliases ?? {}, pantry, recipes, people, shopping, promos, col };
+  const d: Data = { uid, hid, house, aliases: house.aliases ?? {}, pantry, recipes, people, shopping, promos, manualPromos, autoPromos: auto.items, promosUpdated: auto.updated, col };
   const View = { vorrat: Pantry, kochen: Cook, rezepte: Recipes, einkauf: Shopping, haushalt: HouseholdView }[tab];
   return (
     <>
