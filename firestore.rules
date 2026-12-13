@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(hid) {
+      return signedIn() && exists(/databases/$(db)/documents/households/$(hid))
+        && request.auth.uid in get(/databases/$(db)/documents/households/$(hid)).data.members;
+    }
+
+    // Each user stores only which household they belong to.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /households/{hid} {
+      allow read, update: if isMember(hid);
+      // A new household must start with exactly its creator as member.
+      allow create: if signedIn() && request.resource.data.members == [request.auth.uid];
+      allow delete: if false;
+
+      // Anyone signed in may ask to join (only as themselves); members see and resolve requests.
+      match /joinRequests/{uid} {
+        allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['name', 'at']);
+        allow read, delete: if isMember(hid) || (signedIn() && request.auth.uid == uid);
+      }
+
+      // pantry, recipes, people, shopping: members only
+      match /{col}/{id} {
+        allow read, write: if col != 'joinRequests' && isMember(hid);
+      }
+    }
+  }
+}
