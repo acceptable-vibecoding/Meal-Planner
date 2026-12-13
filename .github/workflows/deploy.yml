@@ -20,6 +20,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
+      - run: node scripts/probe-migros.mjs
+        continue-on-error: true
       - run: npm run promos
       - run: npm run build
       - if: github.event_name != 'pull_request'
