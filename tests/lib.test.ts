@@ -108,3 +108,9 @@ it('addMany merges duplicates in one batch', () => {
   const ops = addMany([P('Milch', 500, 'ml', 'm')], [{ name: 'Milch', qty: 1000, unit: 'ml' }, { name: 'Rüebli', qty: 500, unit: 'g' }, { name: 'Karotten', qty: 1, unit: 'Stk' }]);
   expect(ops).toEqual([{ type: 'set', id: 'm', qty: 1500 }, { type: 'add', item: { name: 'Karotte', category: 'Gemüse', qty: 580, unit: 'g' } }]);
 });
+
+import { promoIngredient } from '../src/lib/generate';
+it.each([
+  ['M-Classic Rindshackfleisch', 'Hackfleisch'], ['Optigal Pouletbrüstli', 'Pouletbrust'], ['Bio Rüebli', 'Karotte'],
+  ['Zweifel Chips Paprika', undefined], ['Milch Drink', undefined], ['Ariel Waschmittel', undefined],
+])('promo %s -> %s', (product, ing) => expect(promoIngredient(product)?.name).toBe(ing));

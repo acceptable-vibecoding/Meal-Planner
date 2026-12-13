@@ -26,8 +26,14 @@ export function hits(rule: string, ingredient: string, raw = ''): boolean {
 export interface Missing { name: string; qty: number; unit: Unit; promo?: string }
 export interface Suggestion { recipe: Recipe; factor: number; coverage: number; missing: Missing[]; dislikes: string[]; score: number }
 
+// Snacks and ready-made products carry ingredient words ("Chips Paprika") but aren't the ingredient.
+const NOT_INGREDIENT = /\b(chips|snacks?|drinks?|riegel|glace|guetzli|biscuits?|bonbons?|pizza|fertiggericht|apero)\b/i;
+
+/** Catalog ingredient a shop promotion stands for, if any. */
+export const promoIngredient = (product: string) => (NOT_INGREDIENT.test(product) ? undefined : lookup(product));
+
 export function promoFor(name: string, promos: Promo[]): string | undefined {
-  return promos.find((p) => lookup(p.name)?.name === name)?.info;
+  return promos.find((p) => promoIngredient(p.name)?.name === name)?.info;
 }
 
 export function suggest(recipes: Recipe[], pantry: PantryItem[], eaters: Person[], promos: Promo[], servings = Math.max(eaters.length, 1)): Suggestion[] {
