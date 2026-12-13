@@ -1,5 +1,8 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInAnonymously, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  connectAuthEmulator, createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, sendPasswordResetEmail, signInAnonymously,
+  signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
+} from 'firebase/auth';
 import {
   addDoc, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, initializeFirestore, onSnapshot,
   persistentLocalCache, persistentMultipleTabManager, setDoc, updateDoc, writeBatch,
@@ -24,7 +27,42 @@ export const auth = getAuth(app);
 export const db = initializeFirestore(app, EMU ? {} : { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 if (EMU) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8080); }
 
-export const login = () => (EMU ? signInAnonymously(auth) : signInWithPopup(auth, new GoogleAuthProvider()));
+auth.languageCode = 'de'; // German password-reset mails and Google popup
+
+export const loginGoogle = () => (EMU ? signInAnonymously(auth) : signInWithPopup(auth, new GoogleAuthProvider()));
+export const loginEmail = (email: string, pw: string) => signInWithEmailAndPassword(auth, email.trim(), pw);
+export const resetPassword = (email: string) => sendPasswordResetEmail(auth, email.trim());
+export async function register(name: string, email: string, pw: string) {
+  const { user } = await createUserWithEmailAndPassword(auth, email.trim(), pw);
+  await updateProfile(user, { displayName: name.trim() });
+}
+
+const ERRORS: Record<string, string> = {
+  'auth/invalid-credential': 'E-Mail oder Passwort ist falsch.',
+  'auth/wrong-password': 'E-Mail oder Passwort ist falsch.',
+  'auth/user-not-found': 'E-Mail oder Passwort ist falsch.',
+  'auth/invalid-email': 'Ungültige E-Mail-Adresse.',
+  'auth/missing-password': 'Bitte ein Passwort eingeben.',
+  'auth/missing-email': 'Bitte eine E-Mail-Adresse eingeben.',
+  'auth/email-already-in-use': 'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.',
+  'auth/weak-password': 'Das Passwort muss mindestens 6 Zeichen haben.',
+  'auth/popup-closed-by-user': 'Anmeldung abgebrochen.',
+  'auth/cancelled-popup-request': 'Anmeldung abgebrochen.',
+  'auth/popup-blocked': 'Das Anmeldefenster wurde blockiert. Bitte Popups für diese Seite erlauben.',
+  'auth/too-many-requests': 'Zu viele Versuche. Bitte später erneut versuchen.',
+  'auth/network-request-failed': 'Keine Verbindung. Bitte Internet prüfen.',
+  'auth/operation-not-allowed': 'Diese Anmeldeart ist in Firebase nicht aktiviert.',
+  'auth/unauthorized-domain': 'Diese Adresse ist in Firebase nicht freigegeben (Authorized domains).',
+  'auth/account-exists-with-different-credential': 'Für diese E-Mail gibt es schon ein Konto mit einer anderen Anmeldeart.',
+  'permission-denied': 'Keine Berechtigung.',
+  'not-found': 'Nicht gefunden.',
+  'unavailable': 'Keine Verbindung. Bitte Internet prüfen.',
+};
+/** Firebase error -> German message for the UI. */
+export const deErr = (e: unknown) => {
+  const code = (e as { code?: string })?.code ?? '';
+  return ERRORS[code] ?? `Unerwarteter Fehler${code ? ` (${code})` : ''}.`;
+};
 export const logout = () => signOut(auth);
 
 export interface Household { name: string; members: string[]; names: Record<string, string>; aliases?: Record<string, string>; promos?: Promo[] }

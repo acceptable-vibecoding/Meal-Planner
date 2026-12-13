@@ -61,3 +61,5 @@ details summary { cursor: pointer; min-height: 32px; }
 .tabs button[aria-current='page'] { color: var(--accent); font-weight: 700; }
 .dot { position: absolute; top: 6px; right: calc(50% - 18px); width: 8px; height: 8px; border-radius: 50%; background: var(--promo); }
 .receipt .qty, .receipt select { width: 4.6rem; padding-inline: .3rem; }
+.wide { width: 100%; }
+.divider { text-align: center; margin: .8rem 0 .4rem; }

@@ -1,7 +1,7 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { BUILTIN } from './data/recipes';
-import { auth, createHousehold, login, logout, requestJoin, useCol, useDoc, type Household } from './firebase';
+import { auth, createHousehold, deErr, loginEmail, loginGoogle, logout, register, requestJoin, resetPassword, useCol, useDoc, type Household } from './firebase';
 import type { PantryItem, Person, Promo, Recipe, ShoppingItem } from './lib/types';
 import { Cook } from './views/Cook';
 import { HouseholdView } from './views/Household';
@@ -25,7 +25,7 @@ export function App() {
 
   if (user === undefined || (user && me === undefined)) return <Center>Laden…</Center>;
   if (!user) return <Login />;
-  if (me instanceof Error) return <Center>Fehler: {me.message}</Center>;
+  if (me instanceof Error) return <Center>Fehler: {deErr(me)}</Center>;
   if (!me?.hid) return <Setup user={user} />;
   return <Household user={user} hid={me.hid} />;
 }
@@ -33,13 +33,34 @@ export function App() {
 const Center = ({ children }: { children: any }) => <main class="center">{children}</main>;
 
 function Login() {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
+  const run = (p: Promise<unknown>) => { setErr(''); setInfo(''); return p.catch((e) => setErr(deErr(e))); };
+  const reg = mode === 'register';
   return (
     <Center>
       <h1>🍲 Menüplaner</h1>
       <p>Vorrat, Rezepte und Einkauf für den ganzen Haushalt – auf allen Geräten synchron.</p>
-      <button class="primary" onClick={() => login().catch((e) => setErr(e.message))}>Mit Google anmelden</button>
-      {err && <p class="error">{err}</p>}
+      <section class="card">
+        <button class="primary wide" onClick={() => run(loginGoogle())}>Mit Google anmelden</button>
+        <p class="muted divider">oder mit E-Mail</p>
+        <form class="form" onSubmit={(e) => { e.preventDefault(); run(reg ? register(name, email, pw) : loginEmail(email, pw)); }}>
+          {reg && <label>Name<input required autoComplete="name" value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>}
+          <label>E-Mail<input type="email" required autoComplete="email" value={email} onInput={(e) => setEmail(e.currentTarget.value)} /></label>
+          <label>Passwort<input type="password" required minLength={6} autoComplete={reg ? 'new-password' : 'current-password'} value={pw} onInput={(e) => setPw(e.currentTarget.value)} /></label>
+          <button class="primary wide">{reg ? 'Konto erstellen' : 'Anmelden'}</button>
+        </form>
+        <div class="row">
+          <button class="link" onClick={() => { setMode(reg ? 'login' : 'register'); setErr(''); }}>{reg ? 'Schon ein Konto? Anmelden' : 'Neu hier? Konto erstellen'}</button>
+          {!reg && <button class="link" onClick={() => (email.trim() ? run(resetPassword(email).then(() => setInfo('E-Mail zum Zurücksetzen des Passworts wurde gesendet.'))) : setErr('Bitte zuerst die E-Mail-Adresse eingeben.'))}>Passwort vergessen?</button>}
+        </div>
+        {err && <p class="error" role="alert">{err}</p>}
+        {info && <p class="ok" role="status">{info}</p>}
+      </section>
     </Center>
   );
 }
@@ -51,7 +72,7 @@ function Setup({ user }: { user: User }) {
   const [name, setName] = useState('Unser Haushalt');
   const [link, setLink] = useState(join ?? '');
   const [err, setErr] = useState('');
-  const run = (p: Promise<unknown>) => p.catch((e) => setErr(e.message));
+  const run = (p: Promise<unknown>) => p.catch((e) => setErr(deErr(e)));
   const hidFrom = (s: string) => (s.match(/join=([\w-]+)/)?.[1] ?? s).trim();
   return (
     <Center>
