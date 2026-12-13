@@ -13,7 +13,7 @@ export function RecipeDetail({ r, factor = 1 }: { r: Recipe; factor?: number }) 
       <ul>{r.ingredients.map((i, k) => <li key={k}>{i.qty ? `${fmt(i.qty * factor, i.unit)} ` : ''}{i.name}{i.raw && !i.raw.toLowerCase().includes(i.name.toLowerCase().slice(0, 4)) ? <small class="muted"> ({i.raw})</small> : null}</li>)}</ul>
       <h4>Zubereitung</h4>
       <ol>{r.steps.map((s, k) => <li key={k}>{s}</li>)}</ol>
-      {r.source && <p><a href={r.source} target="_blank" rel="noopener noreferrer">Originalrezept ↗</a></p>}
+      {r.source && <p><a href={r.source} target="_blank" rel="noopener noreferrer">Originalrezept öffnen</a></p>}
     </div>
   );
 }
@@ -80,12 +80,12 @@ export function Recipes({ d }: { d: Data }) {
         {err && <p class="error">{err}</p>}
       </section>
       <input type="search" placeholder="Rezepte oder Zutat suchen" aria-label="Rezepte suchen" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
-      <ul class="cards">
+      <ul class="dishes">
         {list.map((r) => (
-          <li key={r.id} class="card">
+          <li key={r.id} class="dish">
             <button class="rowbtn" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
               <span class="grow">{r.title}</span>
-              <small class="muted">{r.builtin ? 'Grundsammlung' : 'Eigenes'}{r.minutes ? ` · ${r.minutes} Min.` : ''}</small>
+              <small class="muted">{r.minutes ? `${r.minutes} Min.` : ''}{r.builtin ? '' : ', eigenes'}</small>
             </button>
             {open === r.id && (
               <>

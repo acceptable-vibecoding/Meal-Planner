@@ -22,7 +22,7 @@ export function Shopping({ d }: { d: Data }) {
         return add(col, { name: n, qty, unit, category: i?.category ?? 'Sonstiges', done: false, ...(promo ? { promo } : {}) });
       }} />
       {!d.shopping.length && <p class="muted">Einkaufsliste ist leer. Unter <b>Kochen</b> fehlende Zutaten hinzufügen.</p>}
-      {groupBy(d.shopping).map(([cat, list]) => (
+      {d.shopping.length > 0 && <div class="zettel">{groupBy(d.shopping).map(([cat, list]) => (
         <section key={cat}>
           <h2>{cat}</h2>
           <ul class="list">
@@ -38,10 +38,10 @@ export function Shopping({ d }: { d: Data }) {
             ))}
           </ul>
         </section>
-      ))}
+      ))}</div>}
       {done.length > 0 && (
         <div class="row sticky">
-          <button class="primary grow" onClick={toPantry}>✓ {done.length} gekauft → in den Vorrat</button>
+          <button class="primary grow" onClick={toPantry}>{done.length} gekaufte in den Vorrat</button>
           <button onClick={() => applyOps(col, done.map((s) => ({ type: 'delete', id: s.id })))}>Nur löschen</button>
         </div>
       )}

@@ -42,8 +42,8 @@ export function Receipt({ d, onClose }: { d: Data; onClose: () => void }) {
       <div class="row"><h2 class="grow">Quittung importieren</h2><button class="icon" aria-label="Schliessen" onClick={onClose}>✕</button></div>
       <p class="muted">Foto der Quittung oder PDF (z.B. digitaler Kassenbon aus der Migros-App). Danach auswählen, was in den Vorrat soll.</p>
       <div class="row">
-        <label class="button">📷 Foto<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.currentTarget.files?.[0] && load(e.currentTarget.files[0])} /></label>
-        <label class="button">📄 Bild / PDF<input type="file" accept="image/*,application/pdf" hidden onChange={(e) => e.currentTarget.files?.[0] && load(e.currentTarget.files[0])} /></label>
+        <label class="button">Foto aufnehmen<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.currentTarget.files?.[0] && load(e.currentTarget.files[0])} /></label>
+        <label class="button">Bild oder PDF wählen<input type="file" accept="image/*,application/pdf" hidden onChange={(e) => e.currentTarget.files?.[0] && load(e.currentTarget.files[0])} /></label>
       </div>
       {busy && <p role="status">{busy}</p>}
       {err && <p class="error">{err}</p>}

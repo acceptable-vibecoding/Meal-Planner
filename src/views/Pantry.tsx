@@ -20,12 +20,12 @@ export function Pantry({ d }: { d: Data }) {
       <AddForm onAdd={(name, qty, unit) => applyOps(col, [addOp(d.pantry, name, qty, unit)])} />
       <div class="row">
         <input type="search" placeholder="Im Vorrat suchen" aria-label="Im Vorrat suchen" value={q} onInput={(e) => setQ(e.currentTarget.value)} />
-        <button onClick={() => setReceipt(true)}>🧾 Quittung</button>
+        <button onClick={() => setReceipt(true)}>Quittung scannen</button>
       </div>
       {receipt && <Receipt d={d} onClose={() => setReceipt(false)} />}
       {!d.pantry.length && <p class="muted">Noch nichts im Vorrat. Oben eine Zutat eingeben oder eine Quittung scannen.</p>}
       {groupBy(items).map(([cat, list]) => (
-        <section key={cat}>
+        <section key={cat} class="shelf">
           <h2>{cat}</h2>
           <ul class="list">
             {list.map((p) => (

@@ -15,7 +15,15 @@ export interface Data {
   col: (name: string) => string;
 }
 
-const TABS = [['vorrat', 'Vorrat', '🥕'], ['kochen', 'Kochen', '🍳'], ['rezepte', 'Rezepte', '📖'], ['einkauf', 'Einkauf', '🛒'], ['haushalt', 'Haushalt', '👪']] as const;
+// 24px line icons drawn for this app: jar, pan, book, basket, house
+const ICON = {
+  vorrat: 'M8 3h8M9 3v3a3 3 0 0 0-3 3v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9a3 3 0 0 0-3-3V3M6 12h12',
+  kochen: 'M3 13a7 7 0 0 0 14 0zM17 13h4M8 9c0-1.5 1-1.5 1-3M12 9c0-1.5 1-1.5 1-3',
+  rezepte: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6',
+  einkauf: 'M3 9h18l-2.2 10.2a1 1 0 0 1-1 .8H6.2a1 1 0 0 1-1-.8zM8 9l3.5-6M16 9l-3.5-6M9 13v3M15 13v3',
+  haushalt: 'M3 11l9-7.5 9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5',
+};
+const TABS = [['vorrat', 'Vorrat'], ['kochen', 'Kochen'], ['rezepte', 'Rezepte'], ['einkauf', 'Einkauf'], ['haushalt', 'Haushalt']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function App() {
@@ -43,10 +51,10 @@ function Login() {
   const reg = mode === 'register';
   return (
     <Center>
-      <h1>🍲 Menüplaner</h1>
-      <p>Vorrat, Rezepte und Einkauf für den ganzen Haushalt – auf allen Geräten synchron.</p>
+      <h1 class="brand">Menüplaner</h1>
+      <p class="lede">Was ist da, was kochen wir, was fehlt noch? Für alle im Haushalt, auf jedem Handy.</p>
       <section class="card">
-        <button class="primary wide" onClick={() => run(loginGoogle())}>Mit Google anmelden</button>
+        <button class="wide" onClick={() => run(loginGoogle())}>Mit Google anmelden</button>
         <p class="muted divider">oder mit E-Mail</p>
         <form class="form" onSubmit={(e) => { e.preventDefault(); run(reg ? register(name, email, pw) : loginEmail(email, pw)); }}>
           {reg && <label>Name<input required autoComplete="name" value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>}
@@ -128,12 +136,15 @@ function Main({ uid, hid, house }: { uid: string; hid: string; house: Household 
   const View = { vorrat: Pantry, kochen: Cook, rezepte: Recipes, einkauf: Shopping, haushalt: HouseholdView }[tab];
   return (
     <>
-      <header><h1>{house.name}</h1></header>
+      <header>
+        <h1>{house.name}</h1>
+        <p>{new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      </header>
       <main><View d={d} /></main>
       <nav class="tabs">
-        {TABS.map(([id, label, icon]) => (
+        {TABS.map(([id, label]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
-            <span aria-hidden="true">{icon}</span>{label}{id === 'einkauf' && shopping.some((s) => !s.done) ? <i class="dot" aria-hidden="true" /> : null}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[id]} /></svg>{label}{id === 'einkauf' && shopping.some((s) => !s.done) ? <i class="dot" aria-hidden="true" /> : null}
           </button>
         ))}
       </nav>

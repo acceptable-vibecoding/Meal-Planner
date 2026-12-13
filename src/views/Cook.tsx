@@ -47,24 +47,27 @@ export function Cook({ d }: { d: Data }) {
       </section>
       {msg && <p role="status" class="ok">{msg}</p>}
       {!shown.length && <p class="muted">Keine passenden Rezepte. Vorrat ergänzen oder Filter lockern.</p>}
-      <ul class="cards">
+      <ul class="dishes">
         {shown.map((s) => (
-          <li key={s.recipe.id} class="card">
+          <li key={s.recipe.id} class="dish">
             <div class="row">
               <h3 class="grow">{s.recipe.title}</h3>
-              <span class={`badge ${s.missing.length ? '' : 'good'}`}>{s.missing.length ? `${Math.round(s.coverage * 100)} % da` : 'Alles da ✓'}</span>
+              {s.recipe.minutes ? <small class="muted">{s.recipe.minutes} Min.</small> : null}
             </div>
-            {s.recipe.minutes ? <small class="muted">{s.recipe.minutes} Min.</small> : null}
+            <div class="fill" role="img" aria-label={`${Math.round(s.coverage * 100)} Prozent der Zutaten vorrätig`}>
+              <i class={s.missing.length ? '' : 'full'} style={{ width: `${Math.max(4, s.coverage * 100)}%` }} />
+            </div>
+            <small class="muted">{s.missing.length ? `${Math.round(s.coverage * 100)} % vorrätig` : 'Alles im Vorrat'}</small>
             {s.dislikes.length > 0 && <p class="warn">Mag nicht: {s.dislikes.join(', ')}</p>}
             {s.missing.length > 0 && (
-              <p>Fehlt: {s.missing.map((m, i) => (
-                <span key={m.name}>{i ? ', ' : ''}{m.name}{m.qty ? ` (${fmt(m.qty, m.unit)})` : ''}{m.promo && <span class="badge promo" title="Migros-Aktion">Aktion {m.promo}</span>}</span>
-              ))}</p>
+              <ul class="needs" aria-label="Fehlt">{s.missing.map((m) => (
+                <li key={m.name} class={m.promo ? 'promo' : ''}>{m.name}{m.qty ? ` ${fmt(m.qty, m.unit)}` : ''}{m.promo && <b> Aktion {m.promo}</b>}</li>
+              ))}</ul>
             )}
             <div class="row">
-              <button onClick={() => setOpen(open === s.recipe.id ? null : s.recipe.id)}>{open === s.recipe.id ? 'Zuklappen' : 'Rezept'}</button>
-              {s.missing.length > 0 && <button onClick={() => toShopping(s)}>🛒 Fehlendes</button>}
-              <button class="primary" onClick={() => cooked(s)}>Gekocht ✓</button>
+              <button class="link" aria-expanded={open === s.recipe.id} onClick={() => setOpen(open === s.recipe.id ? null : s.recipe.id)}>{open === s.recipe.id ? 'Rezept zuklappen' : 'Rezept zeigen'}</button>
+              {s.missing.length > 0 && <button onClick={() => toShopping(s)}>Auf die Liste</button>}
+              <button class="primary" onClick={() => cooked(s)}>Gekocht</button>
             </div>
             {open === s.recipe.id && <RecipeDetail r={s.recipe} factor={s.factor} />}
           </li>

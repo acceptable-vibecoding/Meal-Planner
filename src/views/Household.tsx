@@ -38,7 +38,7 @@ export function HouseholdView({ d }: { d: Data }) {
         ))}
         <p>Einladen: Link teilen, die Person meldet sich an und du gibst sie hier frei.</p>
         <input readOnly value={invite} aria-label="Einladungslink" onFocus={(e) => e.currentTarget.select()} />
-        <button onClick={share}>{copied ? 'Link kopiert ✓' : '🔗 Einladungslink teilen'}</button>
+        <button onClick={share}>{copied ? 'Link kopiert ✓' : 'Link teilen'}</button>
       </section>
       <section class="card">
         <h2>Haushalt</h2>

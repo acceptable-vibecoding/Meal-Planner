@@ -20,4 +20,5 @@ const CSP = [
 ];
 
 // CSP only in builds; the dev server needs inline HMR scripts.
-export default defineConfig(({ mode }) => ({ base: './', plugins: [preact(), csp(mode)] }));
+// no data: URIs (fonts), so the CSP can stay 'self'
+export default defineConfig(({ mode }) => ({ base: './', build: { assetsInlineLimit: 0 }, plugins: [preact(), csp(mode)] }));
