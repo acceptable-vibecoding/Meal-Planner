@@ -100,7 +100,9 @@ import { BUILTIN } from '../src/data/recipes';
 it('every built-in ingredient resolves to the catalog', () => {
   const unknown = BUILTIN.flatMap((r) => r.ingredients.filter((i) => !lookup(i.name)).map((i) => `${r.title}: ${i.raw}`));
   expect(unknown).toEqual([]);
-  expect(BUILTIN.length).toBeGreaterThanOrEqual(30);
+  expect(BUILTIN.length).toBeGreaterThanOrEqual(100);
+  expect(new Set(BUILTIN.map((r) => r.title)).size).toBe(BUILTIN.length); // no duplicates
+  expect(BUILTIN.every((r) => r.title && r.servings > 0 && r.steps.length > 0)).toBe(true);
 });
 
 import { addMany } from '../src/lib/generate';
@@ -114,3 +116,25 @@ it.each([
   ['M-Classic Rindshackfleisch', 'Hackfleisch'], ['Optigal Pouletbrüstli', 'Pouletbrust'], ['Bio Rüebli', 'Karotte'],
   ['Zweifel Chips Paprika', undefined], ['Milch Drink', undefined], ['Ariel Waschmittel', undefined],
 ])('promo %s -> %s', (product, ing) => expect(promoIngredient(product)?.name).toBe(ing));
+
+import { sections } from '../src/lib/generate';
+describe('sections', () => {
+  const pantry = [P('Spaghetti', 500, 'g'), P('Gehackte Tomaten', 400, 'g'), P('Zwiebel', 1, 'Stk')];
+  const recipes = [
+    R('pomodoro', ['200 g Spaghetti', '1 Dose gehackte Tomaten', '1 Zwiebel']),
+    R('carbonara', ['200 g Spaghetti', '100 g Speck', '2 Eier']),
+    R('curry', ['500 g Pouletbrust', '1 Dose Kokosmilch', '300 g Reis']),
+    R('lachs', ['400 g Lachs', '500 g Kartoffeln']),
+  ];
+  const promos = [{ name: 'Optigal Pouletbrüstli', info: '-30%' }, { name: 'Bio Reis', info: '-20%' }, { name: 'Lachsfilet', info: '-25%' }];
+  const anna = { id: 'a', name: 'Anna', nogo: ['Speck'], dislikes: ['Lachs'] };
+  it('splits into in-stock and deal lists, respecting no-gos and dislikes', () => {
+    const { ready, deals } = sections(suggest(recipes, pantry, [anna], promos, 2), 2);
+    expect(ready.map((s) => s.recipe.id)).toEqual(['pomodoro', 'curry']);
+    expect(deals.map((s) => s.recipe.id)).toEqual(['lachs']); // only remaining deal; disliked, so it would sort last
+  });
+  it('deals rank by number of discounted missing items', () => {
+    const { deals } = sections(suggest(recipes, pantry, [], promos, 2), 1);
+    expect(deals.map((s) => s.recipe.id)).toEqual(['curry']); // 2 discounted items beat lachs' 1
+  });
+});

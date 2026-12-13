@@ -107,3 +107,21 @@ export function addMany(pantry: PantryItem[], items: { name: string; qty: number
     return id.startsWith('+') ? [{ type: 'add', item }] : touched.has(id) ? [{ type: 'set', id, qty: p.qty }] : [];
   });
 }
+
+const promoCount = (s: Suggestion) => s.missing.filter((m) => m.promo).length;
+const disliked = (s: Suggestion) => (s.dislikes.length ? 1 : 0);
+
+/**
+ * Two lists for the Kochen tab, both already free of no-gos (see suggest):
+ * ready = most of the ingredients at home; deals = missing ingredients are on Migros Aktion.
+ * Anything someone dislikes goes last. A recipe appears in only one list.
+ */
+export function sections(list: Suggestion[], n = 8): { ready: Suggestion[]; deals: Suggestion[] } {
+  const ready = [...list].sort((a, b) => disliked(a) - disliked(b) || b.coverage - a.coverage || a.missing.length - b.missing.length).slice(0, n);
+  const taken = new Set(ready.map((s) => s.recipe.id));
+  const deals = list
+    .filter((s) => promoCount(s) > 0 && !taken.has(s.recipe.id))
+    .sort((a, b) => disliked(a) - disliked(b) || promoCount(b) - promoCount(a) || b.coverage - a.coverage)
+    .slice(0, n);
+  return { ready, deals };
+}
